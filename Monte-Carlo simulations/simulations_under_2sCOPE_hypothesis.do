@@ -6,6 +6,7 @@ local gamma_ = 0.4
 local delta = 1
 local sigma_x = 3        // x ~ N(0, sigma_x^2)
 local lambda_e = 1/3
+local eps_dist "chi2"  // exogenous error part: "normal" = N(0,1); "chi2" = standardized chi2(3), mean 0 and variance 1
 
 set matsize 8000
 tempfile acumulado
@@ -25,6 +26,7 @@ foreach nb of local sample_sizes {
         local corr_z_u_teorico = b[1,1]
 
         forvalues i = 1/`p' {
+		    display "'Valor of k = '&`k'&'Valor of i = '`i'"
             local fila = `i' + (`k'-1)*`p'
             matrix results[`fila',1]  = `rho'
             matrix results[`fila',2]  = `corr_z_u_teorico'
@@ -39,7 +41,8 @@ foreach nb of local sample_sizes {
             generate z_star = (1 / sqrt(1 + `delta'^2)) * (e_star + (`delta'/`sigma_x') * x)
             generate U_z = normal(z_star)
             generate z = -2*log(1-U_z)
-            generate eps = rnormal()
+            if "`eps_dist'" == "chi2" generate eps = (rchi2(3) - 3) / sqrt(6)
+            else generate eps = rnormal()
             generate u = `rho' * e_star + eps
             generate y = `beta' * x + `gamma_' * z + u
 
@@ -109,7 +112,8 @@ rename results12 rho_con_cupula2
 rename results13 francia_W
 rename results14 N
 sort N rho, stable
-save Results_under_2sCOPE_hypothesis, replace
+if "`eps_dist'" == "chi2" save Results_under_2sCOPE_hypothesis_chi2, replace
+else save Results_under_2sCOPE_hypothesis, replace
 
 // export excel rho corr_z_u beta_sin_correccion gamma_sin_correccion beta_con_cupula1 
 // gamma_con_cupula1 rho_con_cupula1 beta_con_cupula2 gamma_con_cupula2 

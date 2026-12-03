@@ -6,6 +6,7 @@ local gamma_ = 0.4
 local delta = 1
 local sigma_x = 3        // x ~ N(0, sigma_x^2)
 local lambda_e = 1/3     // e ~ Exp(lambda_e)
+local eps_dist "normal"  // exogenous error part: "normal" = N(0,1); "chi2" = standardized chi2(3), mean 0 and variance 1
 
 set matsize 8000
 tempfile acumulado
@@ -36,7 +37,8 @@ foreach nb of local sample_sizes {
             generate e = -(1 / `lambda_e')*log(1-runiform(0,1))
             generate z = `delta' * x + e
             generate eta = invnormal(1 - exp(-`lambda_e' * e))
-            generate eps = rnormal()
+            if "`eps_dist'" == "chi2" generate eps = (rchi2(3) - 3) / sqrt(6)
+            else generate eps = rnormal()
             generate u = `rho' * eta + eps
             generate y = `beta' * x + `gamma_' * z + u
 
@@ -100,4 +102,5 @@ rename results10 gamma_con_cupula2
 rename results11 rho_con_cupula2
 rename results12 N
 sort N rho, stable
-save Results_under_BMW_hypothesis, replace
+if "`eps_dist'" == "chi2" save Results_under_BMW_hypothesis_chi2, replace
+else save Results_under_BMW_hypothesis, replace
